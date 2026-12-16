@@ -52,3 +52,19 @@ uv run sync_service.py --full
 ```bash
 uv run pytest -v
 ```
+
+## Chrome Extension (No Python Server Required)
+
+A Manifest V3 Chrome extension is included in `chrome-extension/` so you can run the Mention Inbox directly inside Chrome using your active Rise CRM browser session (no cookies or passwords needed).
+
+### Install in Chrome
+
+1. Make sure you are signed into `https://rise.sajiloworkspace.com` in Chrome.
+2. Open `chrome://extensions` in Chrome.
+3. Enable **Developer mode** (toggle in the top-right corner).
+4. Click **Load unpacked**.
+5. Select the `chrome-extension/` folder inside this repository (`/home/ankitkhanal/my-projects/rise-custom/chrome-extension`).
+6. Pin **Rise CRM Mention Inbox** from the Chrome Extensions (puzzle piece) menu.
+7. Click the extension icon to open the **Mention Inbox** (or click **Open Tab** for a full-page view, and **Settings** to customize mention names or polling interval).
+
+> After making any edits to files in `chrome-extension/`, click the **Reload** (circular arrow) icon on the extension card in `chrome://extensions`.

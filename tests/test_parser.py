@@ -71,4 +71,5 @@ def test_parse_rise_timestamp():
     ref = datetime(2026, 12, 16, 14, 0, 0)
     assert parse_rise_timestamp("Today at 09:04:58 am", ref) == "2026-12-16T09:04:58"
     assert parse_rise_timestamp("Yesterday at 05:51:37 pm", ref) == "2026-12-15T17:51:37"
+    assert parse_rise_timestamp("2026-12-10 09:24:13 am", ref) == "2026-12-10T09:24:13"
     assert parse_rise_timestamp("unparseable", ref) is None

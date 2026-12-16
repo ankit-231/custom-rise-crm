@@ -65,6 +65,8 @@ def parse_rise_timestamp(
                 continue
 
     for fmt in (
+        "%Y-%m-%d %I:%M:%S %p",
+        "%Y-%m-%d %I:%M %p",
         "%Y-%m-%d %H:%M:%S",
         "%Y-%m-%d at %I:%M:%S %p",
         "%d/%m/%Y at %I:%M:%S %p",

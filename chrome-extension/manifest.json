@@ -1,0 +1,23 @@
+{
+  "manifest_version": 3,
+  "name": "Rise CRM Mention Inbox",
+  "version": "0.1.0",
+  "description": "Searchable inbox for Rise CRM comment notifications where you are mentioned.",
+  "permissions": [
+    "storage",
+    "alarms",
+    "notifications",
+    "offscreen"
+  ],
+  "host_permissions": [
+    "https://rise.sajiloworkspace.com/*"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "inbox.html",
+    "default_title": "Rise CRM Mention Inbox"
+  },
+  "options_page": "options.html"
+}

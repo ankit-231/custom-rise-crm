@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rise CRM Mention Inbox</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body class="inbox-body">
+  <header class="topbar">
+    <div class="topbar-left">
+      <h1>Rise Mention Inbox</h1>
+      <span id="sync-meta" class="sync-meta">Loading...</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="btn-refresh" class="btn btn-primary btn-sm" type="button">Refresh</button>
+      <button id="btn-open-tab" class="btn btn-secondary btn-sm" type="button">Open Tab</button>
+      <button id="btn-settings" class="btn btn-secondary btn-sm" type="button">Settings</button>
+    </div>
+  </header>
+
+  <div id="auth-banner" class="alert alert-error hidden">
+    <span id="auth-message">Session expired.</span>
+    <a id="auth-signin-link" href="#" target="_blank" rel="noopener noreferrer">Sign in to Rise CRM</a>
+  </div>
+
+  <div id="status-banner" class="alert alert-info hidden"></div>
+
+  <section class="nav-row">
+    <div class="tabs">
+      <button id="tab-mentions" class="tab active" type="button">
+        Mentions <span id="badge-mentions" class="badge">0</span>
+        <span id="badge-unviewed" class="badge badge-new hidden">0 new</span>
+      </button>
+      <button id="tab-all" class="tab" type="button">
+        All <span id="badge-all" class="badge">0</span>
+      </button>
+    </div>
+    <button id="btn-mark-all" class="btn btn-secondary btn-sm" type="button">Mark All Viewed</button>
+  </section>
+
+  <section class="filters">
+    <input id="filter-search" type="text" placeholder="Search comments, tasks, senders...">
+    <select id="filter-sender"><option value="">All Senders</option></select>
+    <select id="filter-project"><option value="">All Projects</option></select>
+    <input id="filter-date" type="text" placeholder="Date (Today, YYYY-MM-DD)">
+    <select id="filter-status">
+      <option value="all">All Statuses</option>
+      <option value="unread">Unviewed</option>
+      <option value="read">Viewed</option>
+    </select>
+  </section>
+
+  <main id="notification-list" class="notification-list"></main>
+
+  <script src="mention.js"></script>
+  <script src="inbox.js"></script>
+</body>
+</html>

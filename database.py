@@ -251,8 +251,8 @@ class NotificationDatabase:
             SELECT * FROM notifications
             {where_sql}
             ORDER BY
-                COALESCE(created_at_iso, discovered_at) DESC,
                 CAST(notification_id AS INTEGER) DESC,
+                COALESCE(created_at_iso, discovered_at) DESC,
                 notification_id DESC
         """
         with self._connect() as conn:
