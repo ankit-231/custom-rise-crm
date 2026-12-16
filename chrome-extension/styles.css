@@ -141,6 +141,20 @@ body {
   overflow-y: auto;
 }
 
+@media (min-height: 601px) {
+  .inbox-body {
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .notification-list {
+    flex: 1;
+    min-height: 0;
+    max-height: none;
+  }
+}
+
 .card {
   background: #fff;
   border: 1px solid #dfe3ea;
