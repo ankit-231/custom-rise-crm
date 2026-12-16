@@ -160,7 +160,7 @@ function render() {
     empty.className = "empty-state";
     empty.textContent =
       activeTab === "mentions"
-        ? "No comment mentions match your filters. Click Refresh to sync."
+        ? "No mentions match your filters. Click Refresh to sync."
         : "No notifications match your filters.";
     els.list.appendChild(empty);
     return;

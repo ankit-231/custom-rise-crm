@@ -254,9 +254,15 @@ async function syncNotifications(forceFull = false) {
 }
 
 chrome.runtime.onInstalled.addListener(async () => {
-  const { settings } = await chrome.storage.local.get("settings");
+  const { settings, notifications = {} } = await chrome.storage.local.get(["settings", "notifications"]);
+  const activeSettings = settings || DEFAULT_SETTINGS;
   if (!settings) {
     await chrome.storage.local.set({ settings: DEFAULT_SETTINGS });
+  }
+  if (Object.keys(notifications).length > 0) {
+    const recomputed = recomputeMentions(notifications, activeSettings.mentionNames);
+    await chrome.storage.local.set({ notifications: recomputed });
+    await updateBadge(recomputed);
   }
   await ensureAlarm();
   syncNotifications();
