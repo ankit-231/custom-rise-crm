@@ -220,10 +220,51 @@ function parseNotificationsHtml(responseText, baseUrl) {
   return results;
 }
 
+function extractUserNameFromDashboard(html) {
+  if (!html) return null;
+  const doc = new DOMParser().parseFromString(html, "text/html");
+
+  const directSelectors = [
+    "#user-dropdown .user-name",
+    ".navbar .user-name",
+    ".topbar .user-name",
+    ".user-name",
+  ];
+  for (const selector of directSelectors) {
+    const el = doc.querySelector(selector);
+    const text = el ? collapseWhitespace(el.textContent) : "";
+    if (text && text.length >= 2 && text.length <= 80) {
+      return text;
+    }
+  }
+
+  const dropdown = doc.querySelector("#user-dropdown");
+  if (dropdown) {
+    const clone = dropdown.cloneNode(true);
+    clone.querySelectorAll(".dropdown-menu, ul, svg, i, .badge").forEach((n) => n.remove());
+    const text = collapseWhitespace(clone.textContent);
+    if (text && text.length >= 2 && text.length <= 80) {
+      return text;
+    }
+
+    const avatarImg = dropdown.querySelector("img[alt]");
+    const alt = avatarImg ? collapseWhitespace(avatarImg.getAttribute("alt")) : "";
+    if (alt && !/^(avatar|user|profile|image)$/i.test(alt) && alt.length >= 2 && alt.length <= 80) {
+      return alt;
+    }
+  }
+
+  return null;
+}
+
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
   if (message?.type === "PARSE_NOTIFICATIONS") {
     const isLogin = looksLikeLoginPage(message.body, message.finalUrl);
     const items = isLogin ? [] : parseNotificationsHtml(message.body, message.baseUrl);
     sendResponse({ isLogin, items });
+  } else if (message?.type === "PARSE_USER_PROFILE") {
+    const isLogin = looksLikeLoginPage(message.body, message.finalUrl);
+    const fullName = isLogin ? null : extractUserNameFromDashboard(message.body);
+    sendResponse({ isLogin, fullName });
   }
 });

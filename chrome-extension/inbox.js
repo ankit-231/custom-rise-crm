@@ -2,7 +2,7 @@ let activeTab = "mentions";
 let cachedNotifications = {};
 let cachedSettings = {
   baseUrl: "https://rise.sajiloworkspace.com",
-  mentionNames: ["Ankit Khanal", "Ankit"],
+  mentionNames: [],
 };
 let cachedSyncState = {};
 
@@ -115,6 +115,13 @@ function render() {
     els.authBanner.classList.remove("hidden");
   } else {
     els.authBanner.classList.add("hidden");
+  }
+
+  const configuredNames = normalizeMentionNames(cachedSettings.mentionNames);
+  if (configuredNames.length === 0 && !cachedSyncState.authError) {
+    els.statusBanner.textContent =
+      "Mention names not configured yet. Sign in to Rise CRM and click Refresh to auto-detect, or set them in Settings.";
+    els.statusBanner.classList.remove("hidden");
   }
 
   const baseList = activeTab === "mentions" ? mentions : allItems;

@@ -2,7 +2,7 @@ importScripts("mention.js");
 
 const DEFAULT_SETTINGS = {
   baseUrl: "https://rise.sajiloworkspace.com",
-  mentionNames: ["Ankit Khanal", "Ankit"],
+  mentionNames: [],
   pollIntervalMinutes: 5,
   maxPages: 5,
   desktopNotifications: true,
@@ -46,6 +46,39 @@ async function parseViaOffscreen(body, baseUrl, finalUrl) {
     baseUrl,
     finalUrl,
   });
+}
+
+async function parseUserProfileViaOffscreen(body, finalUrl) {
+  await ensureOffscreenDocument();
+  return chrome.runtime.sendMessage({
+    type: "PARSE_USER_PROFILE",
+    body,
+    finalUrl,
+  });
+}
+
+async function detectUserFromDashboard(baseUrl) {
+  const { body, finalUrl } = await fetchEndpoint(baseUrl, "/index.php/dashboard");
+  const parsed = await parseUserProfileViaOffscreen(body, finalUrl);
+  if (parsed?.isLogin) {
+    const err = new Error("Rise CRM returned a login page. Please sign in to Rise CRM in Chrome.");
+    err.authError = true;
+    throw err;
+  }
+  const fullName = parsed?.fullName || null;
+  const mentionNames = deriveMentionNames(fullName);
+  return { fullName, mentionNames };
+}
+
+function recomputeMentions(notificationsMap, mentionNames) {
+  const next = {};
+  for (const [id, item] of Object.entries(notificationsMap || {})) {
+    next[id] = {
+      ...item,
+      is_mention: isCommentMention(item, mentionNames),
+    };
+  }
+  return next;
 }
 
 async function fetchEndpoint(baseUrl, path) {
@@ -98,9 +131,28 @@ async function syncNotifications(forceFull = false) {
   const nowIso = new Date().toISOString();
 
   try {
-    const settings = await getSettings();
+    let settings = await getSettings();
+    let mentionNames = normalizeMentionNames(settings.mentionNames);
     const { notifications: existingMap = {} } = await chrome.storage.local.get("notifications");
-    const updatedMap = { ...existingMap };
+    let updatedMap = { ...existingMap };
+
+    if (mentionNames.length === 0) {
+      try {
+        const detected = await detectUserFromDashboard(settings.baseUrl);
+        if (detected.mentionNames.length > 0) {
+          mentionNames = detected.mentionNames;
+          settings = {
+            ...settings,
+            mentionNames,
+            detectedUserName: detected.fullName,
+          };
+          await chrome.storage.local.set({ settings });
+          updatedMap = recomputeMentions(updatedMap, mentionNames);
+        }
+      } catch (detectErr) {
+        if (detectErr.authError) throw detectErr;
+      }
+    }
 
     let fetchedCount = 0;
     let newMentions = [];
@@ -129,7 +181,7 @@ async function syncNotifications(forceFull = false) {
         const prev = updatedMap[item.notification_id];
         if (!prev) allKnown = false;
 
-        const isMention = isCommentMention(item, settings.mentionNames);
+        const isMention = isCommentMention(item, mentionNames);
         const merged = {
           ...item,
           is_mention: isMention,
@@ -227,9 +279,27 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
     return true;
   }
   if (message?.type === "SETTINGS_UPDATED") {
-    ensureAlarm().then(() => {
-      syncNotifications().then(sendResponse);
-    });
+    Promise.all([ensureAlarm(), getSettings(), chrome.storage.local.get("notifications")])
+      .then(async ([, settings, { notifications = {} }]) => {
+        const recomputed = recomputeMentions(notifications, settings.mentionNames);
+        await chrome.storage.local.set({ notifications: recomputed });
+        await updateBadge(recomputed);
+        return syncNotifications();
+      })
+      .then(sendResponse);
+    return true;
+  }
+  if (message?.type === "DETECT_USER_NAME") {
+    getSettings()
+      .then((settings) => detectUserFromDashboard(message.baseUrl || settings.baseUrl))
+      .then((detected) => sendResponse({ success: true, ...detected }))
+      .catch((err) =>
+        sendResponse({
+          success: false,
+          error: err.message || "Could not detect user name.",
+          authError: Boolean(err.authError),
+        })
+      );
     return true;
   }
   if (message?.type === "REFRESH_BADGE") {
