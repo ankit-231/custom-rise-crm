@@ -1,0 +1,54 @@
+# Rise CRM Mention Notification Inbox
+
+A lightweight local Python + Flask application that fetches notifications from Rise CRM, extracts comment notifications mentioning your configured name(s), persists them in SQLite, and presents a searchable, filterable local web inbox.
+
+## Observed Rise CRM Endpoints & Pagination
+
+- `GET /index.php/notifications/get_notifications`: Returns JSON (`{"success": true, "notification_list": "<html>..."}`) containing the latest 20 notifications (offset `0`).
+- `GET /index.php/notifications/load_more/<offset>`: Returns an HTML fragment containing the next 20 `<a class="list-group-item">` notification items (`load_more/20`, `load_more/40`, ...).
+- `get_notifications` and `load_more/20` do **not** overlap under normal ordering (`get_notifications` serves items `0..19`, `load_more/20` serves `20..39`, `load_more/40` serves `40..59`). Deduplication by `data-notification-id` in SQLite also handles any live offset shifts.
+
+## Setup
+
+```bash
+uv sync
+```
+
+Copy `.env.example` to `.env` and fill in your Rise CRM cookies from an authenticated browser session:
+
+```env
+RISE_BASE_URL="https://rise.sajiloworkspace.com"
+RISE_SESSION="your_ci_session_cookie"
+RISE_CSRF="your_rise_csrf_cookie"
+RISE_MENTION_NAMES="Ankit Khanal,Ankit"
+```
+
+> Never commit `.env` or share session cookies. The app binds to `127.0.0.1` by default and never logs or renders cookie values.
+
+## Usage
+
+Run the local web dashboard (includes automatic 5-minute background polling):
+
+```bash
+uv run app.py
+```
+
+Then open `http://127.0.0.1:5000` in your browser.
+
+Run a one-time synchronization from the CLI:
+
+```bash
+uv run app.py --sync-once
+```
+
+Or run `sync_service.py` directly (pass `--full` to fetch up to `RISE_MAX_PAGES`):
+
+```bash
+uv run sync_service.py --full
+```
+
+## Running Tests
+
+```bash
+uv run pytest -v
+```

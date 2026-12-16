@@ -1,0 +1,145 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="nav-bar">
+    <div class="tabs">
+        <a href="{{ url_for('index', tab='mentions') }}"
+           class="tab {{ 'active' if tab == 'mentions' else '' }}">
+            Mention Inbox
+            <span class="badge">{{ stats.mention_count }}</span>
+            {% if stats.unviewed_mention_count > 0 %}
+                <span class="badge badge-new">{{ stats.unviewed_mention_count }} new</span>
+            {% endif %}
+        </a>
+        <a href="{{ url_for('index', tab='all') }}"
+           class="tab {{ 'active' if tab == 'all' else '' }}">
+            All Notifications
+            <span class="badge">{{ stats.total_count }}</span>
+        </a>
+        <a href="{{ url_for('settings') }}" class="tab">Settings</a>
+    </div>
+
+    {% if notifications %}
+        <form method="post" action="{{ url_for('mark_all_viewed') }}" class="inline-form">
+            <input type="hidden" name="tab" value="{{ tab }}">
+            <button type="submit" class="btn btn-secondary">Mark All Viewed</button>
+        </form>
+    {% endif %}
+</section>
+
+<section class="filter-panel">
+    <form method="get" action="{{ url_for('index') }}" class="filter-form">
+        <input type="hidden" name="tab" value="{{ tab }}">
+        <input type="text"
+               name="q"
+               value="{{ search }}"
+               placeholder="Search comments, tasks, senders..."
+               class="input-search">
+
+        <select name="sender" class="input-select">
+            <option value="">All Senders</option>
+            {% for s in senders %}
+                <option value="{{ s }}" {{ 'selected' if s == sender else '' }}>{{ s }}</option>
+            {% endfor %}
+        </select>
+
+        <select name="project" class="input-select">
+            <option value="">All Projects</option>
+            {% for p in projects %}
+                <option value="{{ p }}" {{ 'selected' if p == project else '' }}>{{ p }}</option>
+            {% endfor %}
+        </select>
+
+        <input type="text"
+               name="date"
+               value="{{ date_filter }}"
+               placeholder="Date (YYYY-MM-DD or Today)"
+               class="input-date">
+
+        <select name="status" class="input-select">
+            <option value="all" {{ 'selected' if viewed_filter == 'all' else '' }}>All Statuses</option>
+            <option value="unread" {{ 'selected' if viewed_filter == 'unread' else '' }}>Unviewed</option>
+            <option value="read" {{ 'selected' if viewed_filter == 'read' else '' }}>Viewed</option>
+        </select>
+
+        <button type="submit" class="btn btn-primary">Filter</button>
+        {% if search or sender or project or date_filter or viewed_filter != 'all' %}
+            <a href="{{ url_for('index', tab=tab) }}" class="btn btn-link">Clear</a>
+        {% endif %}
+    </form>
+</section>
+
+<section class="notification-list">
+    {% if notifications %}
+        {% for item in notifications %}
+            <article class="card {{ 'card-unviewed' if not item.is_viewed else 'card-viewed' }}">
+                <div class="card-header">
+                    <div class="card-sender-row">
+                        <strong class="sender">{{ item.sender or 'Unknown Sender' }}</strong>
+                        <span class="type-pill type-{{ item.notification_type }}">{{ item.notification_type }}</span>
+                        {% if not item.is_viewed %}
+                            <span class="new-pill">New</span>
+                        {% endif %}
+                        {% if item.is_mention and tab == 'all' %}
+                            <span class="mention-pill">Mention</span>
+                        {% endif %}
+                    </div>
+                    <time class="timestamp" title="{{ item.created_at_iso or '' }}">
+                        {{ item.created_at or item.discovered_at }}
+                    </time>
+                </div>
+
+                <div class="card-meta">
+                    {% if item.project_name %}
+                        <span class="meta-item"><strong>Project:</strong> {{ item.project_name }}</span>
+                    {% endif %}
+                    {% if item.task_name or item.task_id %}
+                        <span class="meta-item">
+                            <strong>Task:</strong>
+                            {% if item.task_id %}#{{ item.task_id }} - {% endif %}{{ item.task_name or '' }}
+                        </span>
+                    {% endif %}
+                </div>
+
+                <div class="card-body">
+                    {{ item.content | highlight_mentions }}
+                </div>
+
+                <div class="card-actions">
+                    {% set link_url = (item.task_url or item.notification_url) | safe_http_url %}
+                    {% if link_url %}
+                        <a href="{{ link_url }}"
+                           target="_blank"
+                           rel="noopener noreferrer"
+                           class="btn btn-sm btn-primary">
+                            Open Task in Rise CRM
+                        </a>
+                    {% endif %}
+
+                    <form method="post"
+                          action="{{ url_for('toggle_viewed', notification_id=item.notification_id) }}"
+                          class="inline-form">
+                        <input type="hidden" name="viewed" value="{{ '0' if item.is_viewed else '1' }}">
+                        <button type="submit" class="btn btn-sm btn-secondary">
+                            {{ 'Mark Unviewed' if item.is_viewed else 'Mark Viewed' }}
+                        </button>
+                    </form>
+
+                    <span class="notif-id">ID #{{ item.notification_id }}</span>
+                </div>
+            </article>
+        {% endfor %}
+    {% else %}
+        <div class="empty-state">
+            <h2>No notifications found</h2>
+            <p>
+                {% if tab == 'mentions' %}
+                    No comment mentions match your current filters. Try clicking <strong>Refresh Now</strong> or clearing filters.
+                {% else %}
+                    No stored notifications match your current filters.
+                {% endif %}
+            </p>
+        </div>
+    {% endif %}
+</section>
+{% endblock %}

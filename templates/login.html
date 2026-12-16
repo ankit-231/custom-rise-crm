@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Login & Setup - Rise CRM Mention Inbox{% endblock %}
+
+{% block content %}
+<section class="panel">
+    <h2>Connect to Rise CRM</h2>
+    <p class="panel-desc">
+        Choose one authentication mode and provide all required fields for that mode.
+        Credentials and cookies are saved locally to <code>.env</code> and never stored in SQLite or displayed in the UI.
+    </p>
+
+    {% if errors %}
+        <div class="alert alert-error">
+            <strong>Please fix the following:</strong>
+            <ul class="error-list">
+                {% for err in errors %}
+                    <li>{{ err }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('login') }}" class="stack-form" id="login-form">
+        <div class="form-group">
+            <label for="base_url">Rise CRM Base URL <span class="req">*</span></label>
+            <input type="url" id="base_url" name="base_url" required
+                   value="{{ form_base_url }}" placeholder="https://rise.sajiloworkspace.com">
+        </div>
+
+        <div class="form-group">
+            <label for="mention_names">Your Mention Name(s) (comma-separated) <span class="req">*</span></label>
+            <input type="text" id="mention_names" name="mention_names" required
+                   value="{{ form_mention_names }}" placeholder="Ankit Khanal, Ankit">
+        </div>
+
+        <div class="form-group">
+            <label>Authentication Mode <span class="req">*</span></label>
+            <div class="mode-grid">
+                <label class="mode-card">
+                    <input type="radio" name="auth_mode" value="login" required
+                           {{ 'checked' if selected_mode == 'login' else '' }}>
+                    <div>
+                        <strong>Login Mode</strong>
+                        <p>Sign in with your Rise CRM email and password. Automatically fetches and refreshes session cookies.</p>
+                    </div>
+                </label>
+                <label class="mode-card">
+                    <input type="radio" name="auth_mode" value="cookie" required
+                           {{ 'checked' if selected_mode == 'cookie' else '' }}>
+                    <div>
+                        <strong>Cookie Mode</strong>
+                        <p>Paste your browser's <code>ci_session</code> cookie (and optional <code>rise_csrf_cookie</code>).</p>
+                    </div>
+                </label>
+            </div>
+        </div>
+
+        <fieldset class="mode-section" id="section-login">
+            <legend>Login Mode Fields</legend>
+            <div class="form-group">
+                <label for="username">Username / Email <span class="req">*</span></label>
+                <input type="text" id="username" name="username"
+                       value="{{ form_username }}" placeholder="you@company.com" autocomplete="username">
+            </div>
+            <div class="form-group">
+                <label for="password">Password <span class="req">*</span></label>
+                <input type="password" id="password" name="password"
+                       placeholder="Enter your Rise CRM password" autocomplete="current-password">
+            </div>
+        </fieldset>
+
+        <fieldset class="mode-section" id="section-cookie">
+            <legend>Cookie Mode Fields</legend>
+            <div class="form-group">
+                <label for="session_cookie">ci_session Cookie (RISE_SESSION) <span class="req">*</span></label>
+                <input type="password" id="session_cookie" name="session_cookie"
+                       placeholder="Paste ci_session value" autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label for="csrf_cookie">rise_csrf_cookie (RISE_CSRF, optional)</label>
+                <input type="password" id="csrf_cookie" name="csrf_cookie"
+                       placeholder="Paste rise_csrf_cookie value (optional)" autocomplete="off">
+            </div>
+        </fieldset>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Connect &amp; Sync</button>
+            {% if is_configured %}
+                <a href="{{ url_for('index') }}" class="btn btn-secondary">Back to Inbox</a>
+            {% endif %}
+        </div>
+    </form>
+</section>
+
+<script>
+(function() {
+    const radios = document.querySelectorAll('input[name="auth_mode"]');
+    const loginSec = document.getElementById('section-login');
+    const cookieSec = document.getElementById('section-cookie');
+    const loginInputs = [document.getElementById('username'), document.getElementById('password')];
+    const cookieInput = document.getElementById('session_cookie');
+
+    function syncMode() {
+        const checked = document.querySelector('input[name="auth_mode"]:checked');
+        const mode = checked ? checked.value : '';
+        loginSec.style.display = mode === 'login' ? 'block' : 'none';
+        cookieSec.style.display = mode === 'cookie' ? 'block' : 'none';
+        loginInputs.forEach(el => { el.required = (mode === 'login'); });
+        cookieInput.required = (mode === 'cookie');
+    }
+
+    radios.forEach(r => r.addEventListener('change', syncMode));
+    syncMode();
+})();
+</script>
+{% endblock %}

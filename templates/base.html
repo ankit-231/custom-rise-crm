@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Rise CRM Mention Inbox{% endblock %}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <header class="topbar">
+        <div class="container topbar-inner">
+            <div>
+                <h1 class="brand"><a href="{{ url_for('index') }}" class="brand-link">Rise CRM Mention Inbox</a></h1>
+                <p class="subtitle">
+                    {% if mention_names %}
+                        Tracking mentions for: <strong>{{ mention_names | join(', ') }}</strong>
+                    {% else %}
+                        Setup required
+                    {% endif %}
+                    &middot;
+                    Mode: <strong>{{ active_config.auth_mode or 'unconfigured' }}</strong>
+                </p>
+            </div>
+            <div class="sync-controls">
+                <div class="topbar-actions">
+                    <a href="{{ url_for('settings') }}" class="btn btn-secondary btn-sm">Settings</a>
+                    <a href="{{ url_for('login') }}" class="btn btn-secondary btn-sm">Login / Auth</a>
+                    {% if is_configured %}
+                        <form method="post" action="{{ url_for('trigger_sync') }}" class="inline-form">
+                            <input type="hidden" name="tab" value="{{ tab or 'mentions' }}">
+                            <input type="hidden" name="q" value="{{ search or '' }}">
+                            <input type="hidden" name="sender" value="{{ sender or '' }}">
+                            <input type="hidden" name="project" value="{{ project or '' }}">
+                            <input type="hidden" name="date" value="{{ date_filter or '' }}">
+                            <input type="hidden" name="status" value="{{ viewed_filter or 'all' }}">
+                            <button type="submit" class="btn btn-primary btn-sm">Refresh Now</button>
+                        </form>
+                    {% endif %}
+                </div>
+                <div class="sync-meta">
+                    {% if sync_state.last_success_at %}
+                        Last synced: <span title="{{ sync_state.last_success_at }}">{{ sync_state.last_success_at }}</span>
+                    {% else %}
+                        Not synced yet
+                    {% endif %}
+                    &middot; Poll: {{ (poll_interval // 60) }}m
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alerts">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }}">{{ message }}</div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        {% if sync_state.auth_error and tab not in ('login', 'settings') %}
+            <div class="alert alert-error">
+                <strong>Authentication Error:</strong>
+                {{ sync_state.last_error or 'Session expired.' }}
+                <a href="{{ url_for('login') }}">Update credentials or cookies</a>.
+            </div>
+        {% elif sync_state.last_error and tab not in ('login', 'settings') %}
+            <div class="alert alert-warning">
+                <strong>Last Sync Warning:</strong> {{ sync_state.last_error }}
+            </div>
+        {% endif %}
+
+        {% block content %}{% endblock %}
+    </main>
+</body>
+</html>

@@ -1,0 +1,157 @@
+{% extends "base.html" %}
+
+{% block title %}Settings - Rise CRM Mention Inbox{% endblock %}
+
+{% block content %}
+<section class="nav-bar">
+    <div class="tabs">
+        <a href="{{ url_for('index', tab='mentions') }}" class="tab">
+            Mention Inbox <span class="badge">{{ stats.mention_count }}</span>
+        </a>
+        <a href="{{ url_for('index', tab='all') }}" class="tab">
+            All Notifications <span class="badge">{{ stats.total_count }}</span>
+        </a>
+        <a href="{{ url_for('settings') }}" class="tab active">Settings</a>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Application Settings</h2>
+    <p class="panel-desc">
+        Changes are saved to <code>.env</code> and applied immediately without restarting.
+        Existing passwords and cookies are never displayed—leave secret fields blank to keep their current values.
+    </p>
+
+    {% if errors %}
+        <div class="alert alert-error">
+            <strong>Validation Errors:</strong>
+            <ul class="error-list">
+                {% for err in errors %}
+                    <li>{{ err }}</li>
+                {% endfor %}
+            </ul>
+        </div>
+    {% endif %}
+
+    <form method="post" action="{{ url_for('settings') }}" class="stack-form">
+        <div class="form-group">
+            <label for="base_url">Rise CRM Base URL (<code>RISE_BASE_URL</code>) <span class="req">*</span></label>
+            <input type="url" id="base_url" name="base_url" required value="{{ active_config.base_url }}">
+        </div>
+
+        <div class="form-group">
+            <label for="mention_names">Mention Names (<code>RISE_MENTION_NAMES</code>) <span class="req">*</span></label>
+            <input type="text" id="mention_names" name="mention_names" required
+                   value="{{ active_config.mention_names | join(', ') }}">
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="poll_interval_seconds">Poll Interval (seconds, min 30)</label>
+                <input type="number" id="poll_interval_seconds" name="poll_interval_seconds" min="30" required
+                       value="{{ active_config.poll_interval_seconds }}">
+            </div>
+            <div class="form-group">
+                <label for="max_pages">Max Historical Pages (min 1)</label>
+                <input type="number" id="max_pages" name="max_pages" min="1" required
+                       value="{{ active_config.max_pages }}">
+            </div>
+            <div class="form-group">
+                <label for="request_timeout">Request Timeout (seconds, min 5)</label>
+                <input type="number" id="request_timeout" name="request_timeout" min="5" required
+                       value="{{ active_config.request_timeout }}">
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label>Authentication Mode (<code>RISE_AUTH_MODE</code>) <span class="req">*</span></label>
+            <div class="mode-grid">
+                <label class="mode-card">
+                    <input type="radio" name="auth_mode" value="login" required
+                           {{ 'checked' if active_config.auth_mode == 'login' else '' }}>
+                    <div>
+                        <strong>Login Mode</strong>
+                        <p>Uses username and password to obtain and refresh <code>ci_session</code>.</p>
+                    </div>
+                </label>
+                <label class="mode-card">
+                    <input type="radio" name="auth_mode" value="cookie" required
+                           {{ 'checked' if active_config.auth_mode == 'cookie' else '' }}>
+                    <div>
+                        <strong>Cookie Mode</strong>
+                        <p>Uses manually provided <code>ci_session</code> and optional <code>rise_csrf_cookie</code>.</p>
+                    </div>
+                </label>
+            </div>
+        </div>
+
+        <fieldset class="mode-section" id="settings-login">
+            <legend>Login Mode Credentials</legend>
+            <div class="form-group">
+                <label for="username">Username / Email (<code>RISE_USERNAME</code>)</label>
+                <input type="text" id="username" name="username" value="{{ active_config.username }}">
+            </div>
+            <div class="form-group">
+                <label for="password">
+                    Password (<code>RISE_PASSWORD</code>)
+                    <span class="secret-status">
+                        {{ 'Configured (leave blank to keep)' if active_config.password else 'Not set' }}
+                    </span>
+                </label>
+                <input type="password" id="password" name="password"
+                       placeholder="{{ '•••••••• (leave blank to keep)' if active_config.password else 'Enter password' }}"
+                       autocomplete="current-password">
+            </div>
+        </fieldset>
+
+        <fieldset class="mode-section" id="settings-cookie">
+            <legend>Cookie Mode Credentials</legend>
+            <div class="form-group">
+                <label for="session_cookie">
+                    ci_session (<code>RISE_SESSION</code>)
+                    <span class="secret-status">
+                        {{ 'Configured (leave blank to keep)' if active_config.session_cookie else 'Not set' }}
+                    </span>
+                </label>
+                <input type="password" id="session_cookie" name="session_cookie"
+                       placeholder="{{ '•••••••• (leave blank to keep)' if active_config.session_cookie else 'Paste ci_session' }}"
+                       autocomplete="off">
+            </div>
+            <div class="form-group">
+                <label for="csrf_cookie">
+                    rise_csrf_cookie (<code>RISE_CSRF</code>, optional)
+                    <span class="secret-status">
+                        {{ 'Configured (leave blank to keep)' if active_config.csrf_cookie else 'Not set' }}
+                    </span>
+                </label>
+                <input type="password" id="csrf_cookie" name="csrf_cookie"
+                       placeholder="{{ '•••••••• (leave blank to keep)' if active_config.csrf_cookie else 'Paste rise_csrf_cookie' }}"
+                       autocomplete="off">
+            </div>
+        </fieldset>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">Save Settings</button>
+            <a href="{{ url_for('index') }}" class="btn btn-secondary">Cancel</a>
+        </div>
+    </form>
+</section>
+
+<script>
+(function() {
+    const radios = document.querySelectorAll('input[name="auth_mode"]');
+    const loginSec = document.getElementById('settings-login');
+    const cookieSec = document.getElementById('settings-cookie');
+
+    function syncMode() {
+        const checked = document.querySelector('input[name="auth_mode"]:checked');
+        const mode = checked ? checked.value : '';
+        loginSec.style.display = mode === 'login' ? 'block' : 'none';
+        cookieSec.style.display = mode === 'cookie' ? 'block' : 'none';
+    }
+
+    radios.forEach(r => r.addEventListener('change', syncMode));
+    syncMode();
+})();
+</script>
+{% endblock %}
