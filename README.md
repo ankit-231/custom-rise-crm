@@ -77,3 +77,8 @@ uv run sync_service.py --full
 ```bash
 uv run pytest -v
 ```
+
+## TODO
+- [ ] When a timer is on for more than 1 hour, send a notification that reminds the user that the timer is on. With the ability to mark, don't notify for this timer session.
+- [ ] When no timers are on during office hours (allow setting office start time and close time), send a reminder about no timers are on every 20 minutes (configurable). Also, be able to set lunch hours so that we are reminded to clock out and clock in during lunch break.
+- [ ] if we haven't clocked in even after 20 minutes of coming to office (calculated by the office start time), send a reminder to clock in. Similarly, send a reminder to clock out after office ends.
